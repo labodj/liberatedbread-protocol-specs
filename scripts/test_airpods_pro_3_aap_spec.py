@@ -4,7 +4,7 @@
 
 The packet builders and parsers below use only the Python standard library and
 import no repository or upstream implementation code. YAML and pytest are used
-only to load the document and report assertions. Pro 3 vectors are upstream
+only to load the document and report assertions. YAML Pro 3 vectors are upstream
 capture-attributed CAPod test vectors, not captures made or independently
 reviewed by this project. Malformed inputs are synthetic and contain no identity,
 address, serial, per-device UUID, firmware identity, or key material.
@@ -333,6 +333,21 @@ def test_invalid_battery_percent_is_omitted_not_clamped(
     assert decoded["right"]["percent"] == 79
     assert decoded["case"]["percent"] == 48
     assert all(entry["percent"] <= 100 for entry in decoded.values())
+
+
+# Separate Linux observations from the CAPod vectors in the YAML.
+def test_case_and_left_survive_invalid_right_level_while_charging():
+    data = bytes.fromhex("04 00 04 00 04 00 03 04 01 64 01 01 02 01 FF 01 01 08 01 64 01 01")
+    charged = {"percent": 100, "charging": "charging", "reserved": (1, 1)}
+    assert parse_battery(data) == {"left": charged, "case": charged}
+
+
+@pytest.mark.parametrize(
+    ("frame", "primary"),
+    [("04 00 04 00 06 00 02 03", "in-case"), ("04 00 04 00 06 00 01 03", "out-of-ear")],
+)
+def test_unknown_secondary_preserves_primary(frame: str, primary: str):
+    assert parse_ear_detection(bytes.fromhex(frame)) == (primary, "unknown")
 
 
 def test_ear_detection_exact_upstream_vectors(vectors: dict):

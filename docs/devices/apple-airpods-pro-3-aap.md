@@ -257,6 +257,66 @@ Deliberately deferred:
 
 The independent test is `scripts/test_airpods_pro_3_aap_spec.py`.
 
+## Linux observations on one Pro 3 pair
+
+Six Calvados session logs from one bonded pair on CachyOS (earbuds on
+9B47) give a second set of examples. The Android initialization above and
+the catalogue's manual selection rule remain unchanged.
+
+### Session order
+
+All six logs start with the Connect and successful Connect Response shown
+above. The next two writes were InitExt D7 and then the all-ones filter
+(rows 5 and 4, in that order). The host did not send row 3. All six sessions
+received battery, ear placement and Device Information messages. This
+documents a working Linux sequence for those notifications. The logs do
+not establish which writes are necessary or whether listening-mode changes
+work with this sequence.
+
+### Device Information — Message `0x001D`
+
+Each received message began with `04 00 04 00 1D 00`. In these six examples
+the payload started with `02 DC 00 04 00`, followed by a NUL-terminated
+name and then the NUL-terminated model. Only the model field is reproduced
+below. These fragments cannot be replayed as complete frames.
+
+| Model | Model field including terminator | Sessions |
+|---|---|---:|
+| A3063 | `41 33 30 36 33 00` | 2 |
+| A3064 | `41 33 30 36 34 00` | 4 |
+
+The name can vary in length. Do not locate the model at a fixed offset or
+log the surrounding identity fields. In separate checks on fresh connections,
+[Model Number and Firmware Revision over Classic ATT](https://github.com/labodj/calvados/blob/af1243c3eece266768e94b3215cf9444f3ecc7e3/docs/uarp.md#airpods-pro-3-on-linux)
+agreed with the reported model and firmware train on both sides. A3065 was
+unavailable. The meaning of the five prefix bytes across builds is open.
+
+### Ear placement and battery
+
+Of 37 received `0x0006` reports, 11 had secondary value `03`. The table
+uses byte 2 (zero-based) of the most recent `0x0008` payload on the same
+connection. Each of those payloads was four bytes long.
+
+| Prior `0x0008` byte 2 | `0x0006` payloads (primary, secondary) | Count |
+|---|---|---:|
+| `00` | `02 03` (9), `01 03` (2) | 11 |
+| `01` | `02 02` (21), `01 02` (3), `01 01` (2) | 26 |
+
+The correlation suggests checking peer availability in a controlled test.
+Keep `03` unknown and preserve the primary placement. These observations
+cannot distinguish disconnection from a temporarily unavailable reading.
+
+One battery message reported a right earbud level of `FF` even though its
+charging state was `01`. The existing percentage rule drops just that entry.
+
+```text
+04 00 04 00 04 00 03 04 01 64 01 01 02 01 FF 01 01 08 01 64 01 01
+```
+
+In a separate USB-C unplug/replug test, both earbuds stayed at 100% in
+state `01`. Only the case changed from `01` to `02` and back. Earbud
+charging alone cannot confirm external power to the case.
+
 ## Observed A3122 firmware relay (research, not an exposed control)
 
 An independent [Calvados A3122 hardware run](https://github.com/labodj/calvados/blob/5914508/docs/a3122-case-relay.md)
@@ -269,7 +329,7 @@ digest before offering it. The A3064 earbud archive was a separate input.
 
 | Order observed in this run | UARP exchange |
 | --- | --- |
-| 1 | Identify endpoint `1` as the case using its running-version query (accessory-info tag `5`); offer the A3122 `9B47` SuperBinary. |
+| 1 | Query the running version (accessory-info tag `5`) on the observed case endpoint `1`. Offer the A3122 `9B47` SuperBinary. Tag `5` alone cannot identify a model. |
 | 2 | Serve the case's requested stock ranges. It requested the first `206` original bytes of the `ROSE` payload and later the remainder; do not substitute a synthetic header. |
 | 3 | After the verified `ROSE` response, read the case-originated dynamic `IM4M` asset. Its per-device challenge supplied the fields needed for an official Apple Rap signing request. |
 | 4 | Offer the returned Rap ticket as a dynamic UARP asset and serve the ranges requested by the case. The accessory reported staging of Rap and then the parent stock asset; the host acknowledged each processing notification (`0x09` → `0x0F`). |
@@ -283,6 +343,14 @@ case. No challenge body, nonce, ticket or device identifier is included.
 The case temporarily failed USB enumeration after Apply, then reappeared as
 the Charging Case HID device on another port of the same host; the cause of
 the first USB errors was not established.
+
+In [later checks on the same pair](https://github.com/labodj/calvados/blob/af1243c3eece266768e94b3215cf9444f3ecc7e3/docs/uarp.md#a3122-after-the-update-observed-12-december-2026),
+the primary and case both negotiated UARP 6 on 9B47. During the earlier
+case update the primary had negotiated 6 and the case 5. Treat each endpoint
+separately. When offered their respective installed builds, both echoed
+the offer (`0x0D`) but neither requested data. Processing notifications
+(`0x09`) carried flags `0x0003` on A3063 and `0x0202` on A3122. An echo
+alone cannot confirm that a transfer will start.
 
 Firmware writes are **not** declared as a supported command in this AAP spec.
 Flashing can leave a case unusable, and a general recovery procedure has not
