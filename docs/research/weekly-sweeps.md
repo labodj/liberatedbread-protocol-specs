@@ -685,3 +685,43 @@ UUID appears only as service data, no per-command access levels, and no
   integration changes after 2026-12-15, with a paid tier; *unverified*. The
   repo already has the SmartThings Hub v2 spec.
 - **Eargo / Lexie**: still no coverage confirming the apps or cloud went off.
+
+## 2026-12-13
+
+### Added this week
+
+Three *Graduate these research notes* picks and the AURALiC candidate from
+last week. All four are `testing: untested`; wire facts from open clients,
+public service definitions and vendor manuals are `reported`.
+
+| Spec | Source | Notes |
+|---|---|---|
+| [Parrot Zik / Zik 2.0 / Zik 3](../devices/parrot-zik.md) | research note | Parrot left consumer audio. A per-model vendor RFCOMM service found by SDP; each frame has a 3-byte header (big-endian whole-frame length, type byte), then a plain-text `GET /api/...?arg=` request; replies are XML. 44 commands; factory reset and firmware-upload start are `advanced`. Three independent open clients agree on the framing. Corrects the note's Zik 1 UUID, the flight-mode path and the `?arg=` parameter. iOS cannot open RFCOMM. `scripts/test_parrot_zik_spec.py`. |
+| [BowFlex SelectTech 560](../devices/bowflex-selecttech-560.md) | research note | BowFlex went through Chapter 11 in 2024 and the app is delisted. `identify_only`: the vendor service and its 13 characteristics, named by role, with sensor behaviour from the vendor manuals. No open client, capture or FCC filing was found, so formats and the challenge exchange stay unknown. The challenge characteristic's version-1 UUID dates from a year after the rest, so early sensors may lack it (inference). The weight selector is mechanical, so there is nothing to actuate. Only the 16-step units with the sensor assembly are covered; the current 560 manual describes a non-Bluetooth model. `scripts/test_bowflex_selecttech_560_spec.py`. |
+| [Jawbone Jambox / Big Jambox / Mini Jambox](../devices/jawbone-jambox.md) | research note | Jawbone was liquidated in 2017. `identify_only`: audio is ordinary A2DP/AVRCP/HFP; the companion app's control channel over SPP has a 6-byte header whose size byte counts 16-bit words. Command and result tables are recorded by role, but tag byte order, reply layout and payloads are unknown, so no command is sendable. The USB firmware path through the archived updater is a feature, with its warning that the Mac updater bricks a Mini. Corrects the note's tag start value (0xfeed). `scripts/test_jawbone_jambox_spec.py`. |
+| [AURALiC Lightning DS streamers](../devices/auralic-lightning-streamer.md) | 2026-12-06 candidate | AURALiC ceased trading in September 2025 ([StereoNET](https://stereonet.com/news/auralic-ceases-trading-effective-immediately)); on 2026-11-24 its China arm confirmed internet firmware updates are gone (single press source). SSDP discovery, OpenHome Product and Playlist (reported) and further services to probe, UPnP AV transport and rendering control, and bounded notes on the vendor app's extensions. Practical facts from an open bridge: the UPnP port changes every few minutes, so re-resolve by UDN; Roon cannot wake the units. Roon Ready keeps working. `scripts/test_auralic_lightning_streamer_spec.py`. |
+
+Schema gaps that came up, each in its spec's `protocol_details` or
+`remaining_unknowns`: no XML/text response format for state, no envelope for a
+binary header around a text body (the `body` field's own description cites the
+Zik), no `variants` on commands, and no way to tell an unsolicited frame by its
+XML root (Zik); no "unknown" for characteristic `properties` and no matcher
+confidence in `identification` (BowFlex); no word-counted length in
+`serial.framing` and no `unknown` correlation (Jambox); no SSDP SERVER field,
+no entity state over SOAP with dynamic control URLs, and no audio domain in
+`category_hierarchy` (AURALiC).
+
+### New candidates
+
+None worth a row this week. The searches turned up no new cloud shutdowns,
+bankruptcies or withdrawn apps dated since 2026-12-06.
+
+### Status changes to items already listed
+
+- **Samsung SmartThings**: free API access for Home Assistant ends on
+  2026-12-15, replaced by a paid subscription; the SmartThings app itself
+  continues. The repo has the SmartThings Hub v2 spec for the local side.
+- **Roku smart home**: a 2026-11-11 report says cameras and doorbells have no
+  migration path once support ends; Roku has not given an end date.
+- **Google Nest app**: still set to end on 2027-01-25.
+- **Olisto**: still set to shut down on 2027-01-15.

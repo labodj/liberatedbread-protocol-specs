@@ -175,6 +175,7 @@ nav:
           - Quicklynks BM2 Battery Monitor: devices/quicklynks-bm2.md
           - WaterRower ComModule / SmartRow: devices/waterrower-smartrow.md
           - Echelon Connect Bikes and Stride Treadmills (pre-July-2025 firmware): devices/echelon-connect.md
+          - BowFlex SelectTech 560 Smart Dumbbells: devices/bowflex-selecttech-560.md
           - Fossil Hybrid HR / Gen 6 Hybrid Watches: devices/fossil-hybrid-hr.md
           - EcoFlow Power Stations (BLE): devices/ecoflow-ble.md
           - Oral-B iO Smart Brush and iO Sense Charger: devices/oral-b-io-smartbrush.md
@@ -262,7 +263,9 @@ nav:
           - "Spotify Car Thing with Bridgething": devices/spotify-car-thing-bridgething.md
           - "NeuroSky MindWave Mobile (original)": devices/neurosky-mindwave.md
           - "Withings Body / Nokia Body WBS06": devices/withings-body-wbs06-classic.md
+          - "Jawbone Jambox / Big Jambox / Mini Jambox": devices/jawbone-jambox.md
           - "Nura Nuraphone (original over-ear)": devices/nura-nuraphone.md
+          - "Parrot Zik / Zik 2.0 / Zik 3": devices/parrot-zik.md
       - WiFi Devices:
           - Belkin Wemo Smart Devices: devices/wemo-devices.md
           - Anki Vector Robot: devices/vector-robot.md
@@ -329,6 +332,7 @@ nav:
           - Brother QL-1110NWB Label Printer: devices/brother-ql-1110nwb.md
           - Logitech Squeezebox (SlimProto): devices/squeezebox-slimproto.md
           - Bose SoundTouch Speakers: devices/bose-soundtouch.md
+          - AURALiC Lightning DS Streamers: devices/auralic-lightning-streamer.md
           - Logitech Harmony Hub: devices/logitech-harmony-hub.md
           - Google Chromecast (CASTv2): devices/chromecast-castv2.md
           - Magic Home / Zengge LED Controller: devices/magic-home-zengge-wifi.md

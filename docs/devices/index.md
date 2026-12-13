@@ -172,6 +172,7 @@ spec's `device.setup` block; the patterns are explained in
 | [Govee RGBIC / DreamColor Lights](govee-rgbic-light.md) | BLE (+ Wi-Fi variants) | Spec Available | None needed | Govee (Shenzhen Intellirocks) |
 | [Logitech Squeezebox (SlimProto)](squeezebox-slimproto.md) | WiFi (TCP 3483/9000) | Spec Available | On-device, server-based | Slim Devices / Logitech |
 | [Bose SoundTouch Speakers](bose-soundtouch.md) | WiFi (HTTP 8090) | Spec Available | App/wired (local since 2026) | Bose |
+| [AURALiC Lightning DS Streamers](auralic-lightning-streamer.md) | WiFi (SSDP + UPnP SOAP: OpenHome + UPnP AV) | Spec Available (untested) | Ethernet / front panel / setup hotspot (low) | AURALiC (ceased trading 2025-09; OTA updates ended 2026-11-24) |
 | [Logitech Harmony Hub](logitech-harmony-hub.md) | WiFi (WS 8088) | Spec Available | App config, then local (medium) | Logitech |
 | [Google Chromecast (CASTv2)](chromecast-castv2.md) | WiFi (TLS 8009) | Spec Available | Google Home app (low) | Google |
 | [Magic Home / Zengge LED](magic-home-zengge-wifi.md) | WiFi (TCP 5577) | Spec Available | SoftAP + UDP 48899 (low) | Zengge |
@@ -316,6 +317,7 @@ spec's `device.setup` block; the patterns are explained in
 | [ANT Smart BMS](ant-smart-bms.md) | BLE GATT (two generations) | Spec Available (untested) | None on open units; optional app secret (high) | Shenzhen ANT (Zhuofeng) |
 | [Pine64 PineTime with InfiniTime 1.16.0](pinetime-infinitime.md) | BLE (bidirectional CTS/ANS) | Spec Available (untested) | None needed; exact firmware check (medium) | Pine Store Limited |
 | [NeuroSky MindWave Mobile (original)](neurosky-mindwave.md) | Bluetooth Classic RFCOMM/SPP | Spec Available (untested) | bt_classic_pairing (medium) | NeuroSky, Inc. |
+| [Parrot Zik / Zik 2.0 / Zik 3](parrot-zik.md) | Bluetooth Classic RFCOMM (vendor service) | Spec Available (untested) | bt_classic_pairing (medium) | Parrot SA |
 | [MyKronoz ZeTime](mykronoz-zetime.md) | BLE | Identify-only (untested) | Dedicated session handler required | MyKronoz |
 | [Espruino Bangle.js 1 and 2](banglejs-watches.md) | BLE Nordic UART | Identify-only (untested) | Manual selection + read-only ver gate, then dedicated multi-write handler | Espruino / Pur3 Ltd |
 | [YUNMAI Mini / SE / X / Mini 2S](yunmai-scales.md) | BLE GATT or passive broadcast | Spec Available (untested; sanitized capture) | Configuration commands; dedicated measurement handler | YUNMAI |
@@ -341,6 +343,7 @@ spec's `device.setup` block; the patterns are explained in
 | [Specialized Turbo TCX2 (owner-export session)](specialized-turbo-tcx2.md) | BLE (CRC + AES-128-CTR) | Identify-only (untested) | Existing wrapped/raw owner key + dedicated encrypted-session handler; initial cloud key retrieval | Specialized |
 | [Withings Body Smart WBS13 / Body Comp WBS12](withings-body-smart-comp-ble.md) | BLE (WPP) | Identify-only (untested) | Existing kl + six-digit bond + dedicated WPP handler | Withings |
 | [Withings Body / Nokia Body WBS06](withings-body-wbs06-classic.md) | Bluetooth Classic (incoming RFCOMM) | Identify-only (untested) | Existing kl + Just Works bond + local BlueZ listener | Withings |
+| [Jawbone Jambox / Big Jambox / Mini Jambox](jawbone-jambox.md) | Bluetooth Classic (SPP control + A2DP/HFP); USB firmware | Identify-only (untested) | bt_classic_pairing (low); dedicated control handler needs tag order/reply layout | Jawbone (AliphCom) |
 | [LeakSmart Zigbee Water Valve](leaksmart-valve-zigbee.md) | Zigbee HA 1.2 | Spec Available (untested) | Replacement coordinator + five-press join (medium) | Waxman Consumer Products Group |
 | [Wyze Lock Bolt v1 (WLCKB1)](wyze-lock-bolt.md) | BLE (encrypted L1/L2) | Identify-only (untested) | Manual v1 selection + exported credentials + dedicated legacy handler | Wyze Labs |
 | [Danalock V3 (DMI BLE)](danalock-v3-ble.md) | BLE (DMI/RPD/TLS/AFI) | Identify-only (untested; BTZE author evidence only) | Cached unexpired token + dedicated validated-session handler | Danalock / Salto |
@@ -348,6 +351,7 @@ spec's `device.setup` block; the patterns are explained in
 | [Slingbox (all models)](slingbox.md) | LAN (UDP 5004 discovery, TCP control + ASF stream) | Identify-only (untested; dedicated TEA/session handler) | Admin or guest password from the box's setup (medium) | Sling Media / DISH (servers shut down 2022-11-09) |
 | [Anki Cozmo Robot](anki-cozmo.md) | WiFi (robot AP, UDP 5551) | Identify-only (untested; dedicated ARQ session handler) | Join the robot's AP; passphrase shown on its face (medium) | Anki / Digital Dream Labs (shutdown) |
 | [Echelon Connect Bikes and Stride Treadmills](echelon-connect.md) | BLE | Identify-only (untested; pre-July-2025 firmware only; variant-safe handler required) | None needed (connect and subscribe) | Echelon (active; later firmware requires a server challenge) |
+| [BowFlex SelectTech 560 Smart Dumbbells](bowflex-selecttech-560.md) | BLE | Identify-only (untested; GATT table only, formats and challenge handshake unknown) | None needed (sensor works standalone); app-layer challenge unresolved (low) | BowFlex / Nautilus (Chapter 11 2024; app delisted) |
 | [Fossil Hybrid HR / Gen 6 Hybrid (Skagen, Citizen CZ)](fossil-hybrid-hr.md) | BLE (AES-keyed session, encrypted file transfer) | Identify-only (untested) | Owner-exported 16-byte watch key (high) | Fossil (abandoned smartwatches) |
 | [BGH Smart Control (Wi-Fi ACs and HPA-4911 kit)](bgh-smart-control.md) | WiFi (UDP 20910/20911) | Identify-only (untested; asynchronous climate-state handler required) | Setup AP join frame, then IR pairing and codec learning (medium) | BGH (cloud shut down 2025-12-31) |
 | [Coway Airmega Wi-Fi Purifiers (local server)](coway-air-purifier-local.md) | WiFi (MQTT/TLS, fan-initiated; BLE or hotspot setup) | Identify-only (untested; dedicated fan-as-MQTT-client handler required) | BLE or hotspot setup pointed at an owner-run server (high) | Coway (active) |
