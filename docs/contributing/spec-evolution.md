@@ -281,6 +281,17 @@ entities:
 Naming [BTHome v2](https://bthome.io/) as a format lets the pvvx-firmware devices
 skip re-documenting a payload that is already an open standard.
 
+**Matching, too.** The same gap affects identification. A device that puts its
+vendor UUID only in a service-data AD has nowhere to say so:
+`device.identification.service_uuids` means the advertised service-UUID list,
+and a consumer that matches that list (the mobile app does) never sees a
+service-data UUID. `crownstone-ble` is the case in point. The firmware sends
+`0xc001` only as service data, 18 bytes with byte 0 = 6 (setup) or 7 (normal),
+so its only matcher is inert in the app. The ask is a service-data matcher in
+`identification` and in `ble_scan` methods: UUID, optional exact length, and
+optional allowed values for leading bytes (for Crownstone: `0xc001`, length 18,
+byte 0 in {6, 7}).
+
 **Compatibility.** Additive. Removes a standing workaround rather than adding a new
 convention on top of it.
 
