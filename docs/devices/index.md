@@ -151,6 +151,7 @@ spec's `device.setup` block; the patterns are explained in
 | [June Oven (stock firmware)](june-oven.md) | WiFi (stock: cloud-only) | Research | Cloud account — shutdown 2026-09-22 (low) | June Life / Weber |
 | [June Oven — Project July (second gen)](june-oven-project-july.md) | WiFi (documented local HTTPS/HTTP + signed WebSocket) | Identify only (untested; signed cook backlog) | July 0.9.1 USB/APX installer + local PIN (medium) | June Life / Project July |
 | [Brava Oven](brava-oven.md) | WiFi (cloud-only, no local surface) | Research | Cloud account — vendor defunct, cloud zombie (low) | Brava / Middleby |
+| [Green Mountain Grills Wi-Fi Pellet Grills](green-mountain-grills.md) | WiFi (UDP 8080) | Spec Available (untested) | Vendor app Wi-Fi mode, Server Mode off (low) | Green Mountain Grills |
 | [iPixel Color LED Panels](ipixel-color-led-panel.md) | BLE | Spec Available | None needed | TIRO / Heaton (JTPD-03-011, HCZ-001/002 SKUs) |
 | [Triones / HappyLighting LED Strips](qh-happylighting-led-strips.md) | BLE | Spec Available | None needed | Qianghe (QHM) |
 | [Tuya Bluetooth Soil Tester](tuya-bt-soil-tester.md) | BLE (encrypted GATT) | Spec Available | Tuya pairing + local key (medium) | Tuya OEM (HaiHao SGS01) |
@@ -173,6 +174,8 @@ spec's `device.setup` block; the patterns are explained in
 | [Logitech Squeezebox (SlimProto)](squeezebox-slimproto.md) | WiFi (TCP 3483/9000) | Spec Available | On-device, server-based | Slim Devices / Logitech |
 | [Bose SoundTouch Speakers](bose-soundtouch.md) | WiFi (HTTP 8090) | Spec Available | App/wired (local since 2026) | Bose |
 | [AURALiC Lightning DS Streamers](auralic-lightning-streamer.md) | WiFi (SSDP + UPnP SOAP: OpenHome + UPnP AV) | Spec Available (untested) | Ethernet / front panel / setup hotspot (low) | AURALiC (ceased trading 2025-09; OTA updates ended 2026-11-24) |
+| [Frontier Silicon FSAPI Internet Radios](frontier-silicon-fsapi.md) | WiFi (SSDP + HTTP/XML FSAPI, port 80 or 2244; PIN 1234) | Spec Available (untested) | On-radio network wizard / Ethernet / UNDOK app (medium) | Frontier Smart modules; Hama, TechniSat, Roberts, Revo, Medion, SilverCrest, Teufel, Como Audio and more |
+| [Samsung Wireless Audio Multiroom (WAM)](samsung-wam-multiroom.md) | WiFi (HTTP 55001 UIC/CPM XML-in-query + push stream; SSDP) | Spec Available (untested) | Setup button + vendor app / Ethernet (low) | Samsung (line discontinued ~2017; Multiroom app unmaintained) |
 | [Logitech Harmony Hub](logitech-harmony-hub.md) | WiFi (WS 8088) | Spec Available | App config, then local (medium) | Logitech |
 | [Google Chromecast (CASTv2)](chromecast-castv2.md) | WiFi (TLS 8009) | Spec Available | Google Home app (low) | Google |
 | [Magic Home / Zengge LED](magic-home-zengge-wifi.md) | WiFi (TCP 5577) | Spec Available | SoftAP + UDP 48899 (low) | Zengge |
@@ -180,6 +183,7 @@ spec's `device.setup` block; the patterns are explained in
 | [Twinkly Smart Lights](twinkly-lights.md) | WiFi (HTTP 80 + UDP 7777) | Spec Available | SoftAP / app (low) | Ledworks (Twinkly) |
 | [Elgato Key Light classic HTTP family](elgato-key-light.md) | WiFi (HTTP 9123) | Spec Available | Control Center onboarding (medium) | Elgato / Corsair |
 | [Elgato Key Light Air MK.2](elgato-key-light-air-mk2.md) | WiFi (mTLS WSS 9123) + BLE setup | Spec Available (static, untested live) | Control Center or recovered BLE onboarding (medium) | Elgato / Corsair |
+| [Netgear Meural Canvas I & II](meural-canvas.md) | WiFi (HTTP 80, unauthenticated) | Spec Available (untested) | SoftAP web page or app QR (low) | Netgear (Meural; line ended 2024) |
 | [OSRAM Lightify Gateway](osram-lightify-gateway.md) | WiFi (TCP 4000) | Spec Available | Cloud gone; local only (low) | OSRAM / LEDVANCE |
 | [Yeelight Wi-Fi Lights (LAN)](yeelight-wifi.md) | WiFi (TCP 55443) | Spec Available | App + LAN Control toggle (low) | Yeelight (Yeelink) |
 | [Gree Air Conditioner (LAN)](gree-ac-lan.md) | WiFi (UDP 7000) | Spec Available | SoftAP + bind (low) | Gree |

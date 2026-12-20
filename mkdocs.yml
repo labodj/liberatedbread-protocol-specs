@@ -327,12 +327,15 @@ nav:
           - June Oven (stock firmware): devices/june-oven.md
           - June Oven — Project July (second gen): devices/june-oven-project-july.md
           - Brava Oven: devices/brava-oven.md
+          - Green Mountain Grills Wi-Fi Pellet Grills: devices/green-mountain-grills.md
           - Vevor VT256 Thermal Imager: devices/vevor-vt256-thermal-imager.md
           - LimitlessLED / Mi-Light Bridge: devices/limitlessled-milight-bridge.md
           - Brother QL-1110NWB Label Printer: devices/brother-ql-1110nwb.md
           - Logitech Squeezebox (SlimProto): devices/squeezebox-slimproto.md
           - Bose SoundTouch Speakers: devices/bose-soundtouch.md
           - AURALiC Lightning DS Streamers: devices/auralic-lightning-streamer.md
+          - Frontier Silicon FSAPI Internet Radios: devices/frontier-silicon-fsapi.md
+          - Samsung Wireless Audio Multiroom (WAM): devices/samsung-wam-multiroom.md
           - Logitech Harmony Hub: devices/logitech-harmony-hub.md
           - Google Chromecast (CASTv2): devices/chromecast-castv2.md
           - Magic Home / Zengge LED Controller: devices/magic-home-zengge-wifi.md
@@ -341,6 +344,7 @@ nav:
           - Twinkly Smart Lights: devices/twinkly-lights.md
           - Elgato Key Light classic HTTP family: devices/elgato-key-light.md
           - Elgato Key Light Air MK.2: devices/elgato-key-light-air-mk2.md
+          - Netgear Meural Canvas I & II: devices/meural-canvas.md
           - OSRAM Lightify Gateway: devices/osram-lightify-gateway.md
           - Yeelight Wi-Fi Lights (LAN): devices/yeelight-wifi.md
           - Gree Air Conditioner (LAN): devices/gree-ac-lan.md

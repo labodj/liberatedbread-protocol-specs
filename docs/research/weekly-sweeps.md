@@ -725,3 +725,42 @@ bankruptcies or withdrawn apps dated since 2026-12-06.
   migration path once support ends; Roku has not given an end date.
 - **Google Nest app**: still set to end on 2027-01-25.
 - **Olisto**: still set to shut down on 2027-01-15.
+
+## 2026-12-20
+
+### Added this week
+
+Four *Graduate these research notes* picks, added to the still-open
+2026-12-13 PR. All four are `testing: untested`; wire facts from open clients
+and vendor knowledge-base articles are `reported`.
+
+| Spec | Source | Notes |
+|---|---|---|
+| [Netgear Meural Canvas I & II](../devices/meural-canvas.md) | research note | Netgear ended the line in 2024. An unauthenticated HTTP remote-control surface on port 80 under `/remote/`, with a `{"status","response"}` JSON envelope: identify and system reads, sleep and wake, backlight, navigation keys, orientation, gallery and item changes, and the postcard image upload (multipart part `photo`; `image/jpg` is rejected). Account-free setup through the frame's own access point is community-reported; the SD card is the confirmed cloud-free content path. The clock-set and Wi-Fi provisioning endpoints are `advanced`, the clock endpoint because a public teardown reports it as a command-execution path. Five independent open clients agree. `scripts/test_meural_canvas_spec.py`. |
+| [Samsung Wireless Audio Multiroom (WAM)](../devices/samsung-wam-multiroom.md) | research note | Discontinued 2014–2017. Unauthenticated HTTP on 55001: GETs to `/UIC` or `/CPM` carrying URL-encoded XML, with XML replies. 25 fixed commands (volume, mute, source, playback, now-playing, grouping name and ungroup); multi-speaker grouping is a template. Corrects the note: a held-open connection receives every reply and unsolicited events (not poll-only); the group command is `SetMultispkGroup`; no power-off command is known. Records the July 2023 boot loop caused by failing streaming-provider APIs. `scripts/test_samsung_wam_multiroom_spec.py`. |
+| [Green Mountain Grills Wi-Fi pellet grills](../devices/green-mountain-grills.md) | research note | Unauthenticated ASCII commands over UDP 8080: discovery, firmware query, status with byte maps for the 36- and 52-byte frames, grill and probe set points, power on, cold smoke and off. Power-on and set points are `advanced` under a warning `safety_advisory`; set points are clamped to 150–500 °F; power-off keeps the grill's fan cool-down, and the spec forbids interrupting it. Server Mode turns the LAN protocol off. Checked against 11 open clients; one conflicting byte layout is recorded as rejected. `scripts/test_green_mountain_grills_spec.py`. |
+| [Frontier Silicon FSAPI internet radios](../devices/frontier-silicon-fsapi.md) | research note | Millions of radios under dozens of brands. SSDP discovery, the `/device` base-URL lookup (port 80 or 2244), PIN 1234 and the single-session limit (a new session evicts the old holder with HTTP 404), GET/SET/LIST_GET_NEXT and notifications, the `fsapiResponse` XML, and a node table with enums for power, mode, volume, mute, playback, presets and device info. Mode numbers differ between models. `scripts/test_frontier_silicon_fsapi_spec.py`. |
+
+Schema gaps that came up, each in its spec's `protocol_details` or
+`remaining_unknowns`: no JSON `options_source` and no `media_player` platform,
+and no DHCP-hostname discovery type (Meural); no field for an HTTP query value
+that is a percent-encoded document, no variable-length argument list, and no
+push channel on a held-open HTTP connection (Samsung WAM); no plain-ASCII
+`response_format`, no zero-padded text parameter, and no place for a
+must-not-interrupt shutdown or state-gated commands (Green Mountain); no
+option labels from a child element, no optional query parameter, no
+base-path resolution, and no dynamic number maximum (FSAPI).
+
+### New candidates
+
+| Device | Why now | Local path |
+|---|---|---|
+| Older Samsung Wi-Fi air conditioners (non-SmartThings "Smart Appliance" models) | Samsung's Smart Appliance service reportedly ended on 2026-12-01, and owners report older units dropping off Wi-Fi afterwards. *Unverified*: from one GitHub issue quoting Samsung's notice. | The community `samsungrac` integration controls these units locally; a spec would document that local protocol. |
+
+### Status changes to items already listed
+
+- **Samsung SmartThings**: the free Home Assistant API path ended on
+  2026-12-15; Home Assistant 2026.12 ships the paid-plan setup, and some
+  countries have no paid option.
+- **Google Nest app**: still set to end on 2027-01-25.
+- **Olisto**: still set to shut down on 2027-01-15.

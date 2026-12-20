@@ -4209,6 +4209,7 @@ MUST_CARRY_SAFETY_ADVISORY = {
     "blisslights-sky-lite-2": "caution",
     "blisslights-sky-lite-evolve": "caution",
     "ecotech-mobius": "caution",
+    "green-mountain-grills": "warning",
     "hotwired-heated-gear": "warning",
     "laifen-wave-original": "caution",
     "laifen-wave-tb92": "caution",
