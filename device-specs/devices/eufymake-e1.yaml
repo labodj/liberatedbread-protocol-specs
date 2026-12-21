@@ -64,6 +64,14 @@ device:
       documents discovery, the login/key provisioning and the transport shape; it
       does not reproduce the full print-control command set.
 
+      Same family as other "cloud-authenticated, locally-controlled" specs here,
+      and worth reading side by side: `roborock-local` (one-time cloud login for
+      a per-device local key), `irobot-roomba` (local MQTT keyed by a per-robot
+      secret — but there the key can also be pulled off the robot locally with no
+      account, so its `pairing.pin.source` is `derived`, whereas eufyMake's DSK is
+      cloud-only, hence `vendor_app`), and `furbo-dog-camera` (the same ThroughTek
+      PPPP P2P stack, cloud list + LAN search).
+
   identification:
     default_port: 443
 
@@ -265,6 +273,14 @@ device:
       Store the DSK and P2P id; once cached the cloud is out of the command path,
       but first-time bootstrap, map/project/AI features and firmware remain
       cloud-dependent.
+
+# Names the consumer-side handler that drives this device, the way irobot-roomba
+# names `roomba_mqtt`: the control path is MQTT-over-TLS carried on a ThroughTek
+# P2P tunnel with a push state stream, which no generic YAML-driven renderer can
+# express — the session, the P2P transport and the AES/CBC framing are code. A
+# consumer with a handler by this name dispatches to it; one without still reads
+# the document below.
+protocol_handler: "eufymake_p2p_mqtt"
 
 # The discovery/auth/transport wire surface. Bespoke per-spec protocol facts
 # live under protocol_details (the schema's top level is a closed world).

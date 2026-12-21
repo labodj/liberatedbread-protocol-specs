@@ -64,6 +64,20 @@ See `device-specs/devices/eufymake-e1.yaml` for the full machine-readable spec
 and `research-notes/eufymake-e1-cloud-login.md` for the derivation and open
 questions.
 
+## Related specs
+
+Same "cloud-authenticated, locally-controlled" family, worth reading side by
+side:
+
+- [Roborock (local)](roborock-local.md) — one-time cloud login for a per-device
+  local key, then local TCP.
+- [iRobot Roomba](irobot-roomba.md) — local MQTT keyed by a per-robot secret;
+  there the key can also be pulled off the robot locally with no account
+  (`pairing.pin.source: derived`), where eufyMake's DSK is cloud-only
+  (`vendor_app`).
+- `furbo-dog-camera` — the same ThroughTek PPPP P2P stack (cloud device list +
+  UDP LAN search).
+
 ## References
 
 - <https://www.eufymake.com>
