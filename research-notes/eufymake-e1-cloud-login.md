@@ -13,9 +13,10 @@ publicly distributed vendor builds:
 
 No device, account, live network session or firmware was used by this project.
 Nothing was decompiled to source and no vendor class/method names are recorded;
-roles are paraphrased. This documents **only the account-login and device-key
-part** that was asked for — enough for a client to log in, fetch a device's key
-and store it — not the full print-control command set.
+roles are paraphrased. This covers **local discovery, the account-login +
+device-key provisioning, and the transport shape** — enough for a client to find
+a printer on the LAN, log in, fetch its key and P2P id, store them, and know how
+control is carried — but **not** the full print-control command set.
 
 ## The shape in one paragraph
 
@@ -97,14 +98,37 @@ rule on vendor-app internals.
   like a SHA-1; the specific value and the broker's internal cluster hostname
   seen in the build are **not** recorded — one is a per-client id, the other an
   internal/CI name, neither a reusable product fact).
-- A **LAN mode** and a **Device AP mode** exist ("LAN Mode", "Disable Device AP
-  Mode", `SearchDeviceApi`): when Device-AP/LAN is enabled, only associated
-  accounts (incl. shared accounts) may connect. File/thumbnail transfer has a
-  LAN path (`PrintThumbnailSendByLan`) and a P2P-over-MQTT manager; the desktop
-  runs a local **WebSocket** server (TLS, the `websocket_server.*` pair) for it.
 - **Device sharing** exists (invitation to share a device; shared accounts can
   connect in LAN/AP mode) and an `UnbindAccessoryDevice` call — so DSK access is
   tied to account association, and unbinding/sharing is the revocation surface.
+
+## Discovery and local reachability (discover locally, auth via cloud)
+
+The printer is **locally reachable** — the cloud is used to *authenticate and
+identify*, not to carry the command path once set up.
+
+- **Enumeration / identity is cloud.** `query_fdm_list` is the only way to learn
+  a printer's identity and its **P2P id**; `get_dsk_keys` returns the DSK. You
+  cannot list or key a printer purely locally.
+- **Reachability is local, over ThroughTek P2P.** The stack is the older
+  ThroughTek **PPPP / CS2** family (`PPPP_*`, `cs2p2p_*`, `ProbeDID`, `RlyPort`
+  relay port, `APILicense`, `InitString`, `did:`). The SDK exposes a LAN-search
+  entry point — `Enter %s(TargetID=%s, bEnableLanSearch=%d, UDP_Port=%d,
+  ServerString=%s)` — and a `SearchDeviceApi`; it broadcasts a connect-by-id
+  probe (UDP, to `255.255.255.255`) and a printer on the same segment answers,
+  bringing the session up in LAN mode rather than over relay.
+- The **LAN-search port was not recovered** from the artifacts (the format
+  string takes `UDP_Port` as a parameter). `32108` is the CS2/PPPP stack
+  default and is used in the spec as a hypothesis, not a confirmed fact.
+- The `APILicense` and `InitString` (the ThroughTek SDK credential and the
+  encoded server list) seen in the builds are **not** recorded — a licensed-SDK
+  credential and vendor-app internals.
+- A **LAN mode** and a **Device AP mode** exist ("LAN Mode", "Disable Device AP
+  Mode"): when enabled, only associated accounts (incl. shared accounts) may
+  connect. File/thumbnail/preview transfer has a LAN-direct path
+  (`PrintThumbnailSendByLan`, `RegisterTransferDirect`, `WebSocketTransferData`,
+  `TakePhotoLanData`); the desktop runs a local **WebSocket** server (TLS, the
+  `websocket_server.*` pair) for it.
 
 ## Models the app/backend cover
 
