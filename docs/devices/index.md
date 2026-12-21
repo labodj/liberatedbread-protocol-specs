@@ -191,6 +191,7 @@ spec's `device.setup` block; the patterns are explained in
 | [Xiaomi miIO Protocol](xiaomi-miio.md) | WiFi (UDP 54321) | Spec Available | Mi Home + token (low) | Xiaomi ecosystem |
 | [Aqara Hub family (M1S Gen 2 / M2 / P3)](aqara-hub.md) | WiFi (mDNS + UDP 10008 onboarding) | Spec Available | Cloud account binding (hard); steady-state control cloud-relayed | Lumi United (Aqara) |
 | [Roborock Robot Vacuum (local)](roborock-local.md) | WiFi (TCP 58867) | Spec Available | Cloud login for local key (low) | Roborock |
+| [eufyMake E1 / AnkerMake M5 / M5C](eufymake-e1.md) | WiFi (cloud enum + MQTT over ThroughTek P2P LAN) | Identify-only (untested) | LAN-discoverable; account login → fetch & store per-device key (DSK) + P2P id (low) | Anker (eufyMake / AnkerMake) |
 | [eufy Robot Lawn Mower E15 / E15 Solo](eufy-mower-e15.md) | WiFi (Tuya 3.5 TCP 6668) | Identify-only (untested) | Vendor onboarding + manual host/device ID/local key (medium) | eufy / Anker Innovations |
 | [Valetudo (rooted vacuum)](valetudo.md) | WiFi (HTTP /api/v2) | Spec Available | Requires rooting (low) | Hypfer + community |
 | [Parrot Drones (AR.Drone / ARSDK)](parrot-arsdk-drone.md) | WiFi (UDP) | Spec Available | Join drone AP | Parrot |
