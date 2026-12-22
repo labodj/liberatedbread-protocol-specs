@@ -1,6 +1,6 @@
 {
   "name": "Liberated Bread Device Specs",
-  "version": "368",
+  "version": "369",
   "specs": [
     "device-specs/devices/94fifty-basketball.yaml",
     "device-specs/devices/ab-shutter-3.yaml",
@@ -107,6 +107,7 @@
     "device-specs/devices/etekcity-smart-scale.yaml",
     "device-specs/devices/euc-wheellog-ble.yaml",
     "device-specs/devices/eufy-mower-e15.yaml",
+    "device-specs/devices/eufymake-e1.yaml",
     "device-specs/devices/eurotronic-comet-blue.yaml",
     "device-specs/devices/even-g1-glasses.yaml",
     "device-specs/devices/exway-eskate.yaml",

@@ -1,0 +1,610 @@
+# eufyMake E1 (and AnkerMake M5 / M5C) — cloud-auth, LAN/P2P control
+# Copyright 2026 Pigs Can Fly Labs LLC
+# SPDX-License-Identifier: Apache-2.0
+#
+# Sources (all public; clean-room — derived facts only):
+#   STATIC inspection of two shipped vendor builds (the discovery / cloud-login /
+#   DSK / transport-shape facts):
+#   - eufyMake Android app (com.oceanwing.FDMPrint, v4.3.0_9407), Flutter.
+#   - Anker Make Studio / "eufyStudio" macOS slicer (com.anker.pceufyMake 5.2.1),
+#     whose libAnkerNet carries the matching endpoints, the dsk_key symbols and
+#     the ThroughTek PPPP (cs2p2p) LAN-search / P2P symbols.
+#   LIVE OBSERVATION of an owner's own printer (the local control-plane facts:
+#   command vocabulary, framing, status model, print-job container, maintenance),
+#   read from the app's already-decrypted plaintext while the owner drove their
+#   own unit; no serials, keys, tokens, user id, LAN addresses or design content
+#   are reproduced.
+# Full derivation and open questions:
+#   research-notes/eufymake-e1-cloud-login.md (cloud login + DSK provisioning)
+#   research-notes/eufymake-e1-p2p-control.md (observed local control plane)
+
+device:
+  name: "eufyMake E1 / AnkerMake M5 / M5C (cloud-auth, LAN/P2P control)"
+  manufacturer: "Anker (eufyMake / AnkerMake)"
+  manufacturer_status: "active"
+  testing:
+    status: "untested"
+    notes: >
+      Recovered by static inspection of the shipped eufyMake Android app and the
+      Anker Make Studio macOS slicer. No request was made against the live API,
+      no device was discovered on a LAN and no printer was driven. Every endpoint,
+      the ECDH-P256 handshake, the DSK fetch/store and the ThroughTek P2P LAN
+      search are therefore `reported`, not `confirmed`.
+  protocol: "wifi"
+  category: "printer"
+  pictogram: "3d-printer"
+  # Control is MQTT (AES/CBC payloads) carried over a ThroughTek P2P tunnel that
+  # takes a LAN shortcut when the client and printer share a segment; the device
+  # "speaks MQTT", so the transport is named for that, with the tunnel in
+  # protocol_details. A cloud MQTT (EMQX) path exists for off-LAN control.
+  transport: "mqtt"
+  integration: "identify_only"
+  aliases:
+    - "eufyMake E1"
+    - "AnkerMake M5"
+    - "AnkerMake M5C"
+  variants:
+    - model: "eufyMake E1 (UV printer; internal T5216 family)"
+      notes: "The UV printer line; internal T52xx/T53xx codes dominate its strings."
+    - model: "AnkerMake M5 / M5C (FDM 3D printers)"
+      notes: "Older FDM line on the same account/DSK/P2P backend."
+  companion_apps:
+    - name: "eufyMake"
+      package: "com.oceanwing.FDMPrint"
+      role: "primary"
+      platform: "android"
+      url: "https://play.google.com/store/apps/details?id=com.oceanwing.FDMPrint"
+      notes: "Flutter app. Carries passport login, ECDH key_exchange, query_fdm_list, get_dsk_keys and the P2P client."
+    - name: "Anker Make Studio (eufyStudio)"
+      role: "alternative"
+      platform: "cross_platform"
+      url: "https://www.eufymake.com"
+      notes: "Desktop CEF/C++ slicer; same cloud endpoints, a dsk_key field, an offline-login cache and the ThroughTek P2P/LAN-search SDK."
+  openness:
+    status: "hostile"
+    reverse_engineered: true
+    notes: >
+      No published API. The printer is reachable on the LAN once a client holds
+      its identity and key, but BOTH are cloud-issued: a one-time account login
+      returns the device list, the per-device key (DSK) and the P2P identifier.
+      There is no documented route to those that skips the vendor account, so the
+      device is locally controllable but not locally bootstrappable. This spec
+      documents discovery, the login/key provisioning and the transport shape; it
+      does not reproduce the full print-control command set.
+
+      Same family as other "cloud-authenticated, locally-controlled" specs here,
+      and worth reading side by side: `roborock-local` (one-time cloud login for
+      a per-device local key), `irobot-roomba` (local MQTT keyed by a per-robot
+      secret — but there the key can also be pulled off the robot locally with no
+      account, so its `pairing.pin.source` is `derived`, whereas eufyMake's DSK is
+      cloud-only, hence `vendor_app`), and `furbo-dog-camera` (the same ThroughTek
+      PPPP P2P stack, cloud list + LAN search).
+
+  identification:
+    default_port: 443
+
+  # Enumeration is cloud (query_fdm_list after login); the per-device key (DSK)
+  # and the P2P identity come from the same login. The printer is then reachable
+  # locally: the ThroughTek P2P SDK broadcasts a LAN search and connects over the
+  # local segment when it can, falling back to relay/P2P off-LAN. A reply names
+  # the device only by its P2P id, so the cloud list is still needed to name and
+  # key it — "discover locally, authenticate via cloud".
+  discovery:
+    methods:
+      - type: "cloud"
+        cloud:
+          provider: "Anker / eufyMake passport + app cloud"
+          auth_method: "oauth2"
+          auth_params:
+            login_endpoint: "passport.ankermake.com / mulpass.ankermake.com (email + password, or email verification code)"
+            key_exchange_endpoint: "POST /v3/app/oauth/key_exchange (desktop /v3/pc/oauth/key_exchange)"
+            notes: >-
+              The account session is secured by an ECDH-P256 key exchange;
+              auth_token / gtoken carry identity thereafter. See cloud.auth and
+              protocol_details.session_key_exchange.
+          device_list_endpoint:
+            method: "POST"
+            url: "/v3/app/query_fdm_list"
+            response_mapping:
+              stable_keys:
+                - source: "json://data[].device_sn"
+                - source: "json://data[].p2p_did"
+              display:
+                source: "json://data[].device_name"
+        notes: >-
+          The only way to learn a printer's identity, its per-device key (DSK,
+          via get_dsk_keys) and its P2P id. Field names (device_sn / p2p_did /
+          device_name) are reconstructed role names, not copied keys — the exact
+          JSON spelling was not recovered. See cloud.auth and
+          protocol_details.device_key_dsk.
+      - type: "udp_broadcast"
+        udp_broadcast:
+          port: 32108
+          response_format: "binary"
+        notes: >-
+          ThroughTek PPPP (cs2p2p) LAN search: the P2P SDK broadcasts a
+          connect-by-id probe and a printer on the same subnet answers, which is
+          what brings a session up in LAN mode rather than over relay. The app
+          exposes a bEnableLanSearch / UDP_Port LAN-search entry point and a
+          SearchDeviceApi; the symbols are the older CS2 "PPPP" family (PPPP_*,
+          cs2p2p_*, RlyPort, APILicense, InitString, did:). Port 32108 is the
+          CS2/PPPP LAN default for this stack — a hypothesis, NOT a value
+          recovered from these artifacts; the probe/reply byte formats were not
+          reproduced. A reply identifies a printer only by its P2P id, so the
+          cloud list is still needed to name and key it.
+    identity:
+      stable_keys: ["device_sn", "p2p_did"]
+      display: "device_name"
+    static_ip_required: false
+
+  setup:
+    required: true
+    confidence: "low"
+    notes: >
+      The printer is onboarded onto Wi-Fi with the vendor app (not documented
+      here). Control then requires a one-time account login: a client logs into
+      an Anker/eufy "passport" account, runs an ECDH-P256 key exchange to secure
+      the session, lists the account's printers, and fetches each printer's
+      per-device key (DSK) and P2P identity. The DSK and P2P id are stored and
+      used to reach and command the printer locally over the P2P tunnel
+      thereafter (MQTT, AES/CBC payloads); map/project/AI features and firmware
+      stay cloud-dependent.
+    methods:
+      - name: "Account login, then fetch and store the device key (DSK) + P2P identity"
+        type: "cloud_account"
+        role: "primary"
+        verified: false
+        description: >
+          Log into an Anker/eufy account (email + password, or an email
+          verification code; a trusted device may skip the code). Establish an
+          encrypted session via ECDH-P256 key exchange, enumerate the account's
+          printers, and fetch each printer's DSK and P2P id. Store them keyed by
+          the device id; the DSK is the key the control channel is encrypted
+          under, and the P2P id is how the printer is reached on the LAN.
+        cloud:
+          provider: "Anker / eufyMake passport + app cloud"
+          local_alternative: >
+            None known for the one-time bootstrap. The DSK and P2P id are
+            disclosed only by the vendor cloud after an account login; neither is
+            shown on the printer. Once both are cached, control runs locally over
+            the P2P LAN tunnel with no cloud in the command path — but a printer
+            not previously keyed cannot be bootstrapped if the cloud is gone.
+        issues_credentials:
+          dsk_key:
+            command: "get_dsk_keys"
+            reply_path: "data[].dsk_key"
+            notes: >
+              Per-device secret key returned by `/v3/app/equipment/get_dsk_keys`.
+              The desktop net library exposes a `dsk_key:` field and stores it
+              via an UpdateDeviceDsk(vector<string>) routine. Store it keyed by
+              the device id; it is the symmetric key the control channel (MQTT,
+              AES/CBC) is encrypted under. Exact length/encoding and whether it is
+              the raw AES key or a KDF seed are open questions.
+          p2p_did:
+            command: "query_fdm_list"
+            reply_path: "data[].p2p_did"
+            notes: >
+              The ThroughTek P2P identifier (role name; exact key spelling not
+              recovered). With the APILicense/InitString baked into the app, it
+              is what the P2P SDK connects to — over the LAN when possible, else
+              relay. Stored alongside the DSK.
+        steps:
+          - action: "Authenticate to the Anker/eufy passport service (passport.ankermake.com / mulpass.ankermake.com) with email + password, or request and submit an email verification code."
+            actor: "user"
+            expect: "Account session identity (auth_token / gtoken). Five failed attempts trigger a cooldown; excessive attempts lock for 24 hours; a trusted device can skip the code."
+          - action: "POST the client P-256 public key to the key_exchange endpoint (/v3/app/oauth/key_exchange, desktop /v3/pc/oauth/key_exchange) and receive the server public key."
+            actor: "client"
+            expect: "NIST P-256 (prime256v1/secp256r1); a key_exchange_tbs to-be-signed value is part of the exchange."
+          - action: "Derive the ECDH shared secret and use it for the encrypted session."
+            actor: "client"
+            expect: "Subsequent API calls succeed; HTTP 463 means re-run key exchange, 401 means re-login."
+          - action: "POST /v3/app/query_fdm_list to enumerate the account's printers and read each one's P2P id."
+            actor: "client"
+          - action: "Call /v3/app/equipment/get_dsk_keys and store each returned dsk_key (with the P2P id) keyed by device id."
+            actor: "client"
+            expect: "One DSK per device (the store routine takes a list); it is the control-channel key."
+    factory_reset:
+      applicable: "unknown"
+      confidence: "low"
+      effect: >
+        Not established from the app artifacts. A device-side Wi-Fi/factory reset
+        is a hardware procedure; its effect on the DSK and P2P id — whether a
+        reset (or an account unbind) rotates them and forces a fresh cloud fetch —
+        was not determined here.
+      notes: >
+        The device-side reset buttons/sequence are not documented from these
+        artifacts and need a manual or a unit to establish.
+    rejoin:
+      in_place_supported: false
+      requires_factory_reset: false
+      notes: >
+        Re-provisioning Wi-Fi is done in the vendor app. A client that has cached
+        a DSK + P2P id keeps using them; whether a reset or unbind rotates them
+        and requires a fresh cloud fetch was not established.
+    credentials:
+      wifi_passphrase_protection: "unknown"
+      stored_on_device:
+        - "Wi-Fi credentials"
+        - "Account/device binding"
+      issued_to_client:
+        - "Account session identity (auth_token / gtoken) from passport login + ECDH key exchange"
+        - "Per-device key (DSK), fetched from the vendor cloud via get_dsk_keys"
+        - "P2P identifier, from the cloud device list"
+      notes: >
+        The DSK is the stored, long-lived credential this flow exists to obtain:
+        fetched once from the cloud after login, then used as the key for the
+        printer's control channel with no further cloud contact for commands. The
+        P2P id is stored beside it and is how the printer is reached on the LAN.
+        Both are per device and never shown on the hardware, so there is no route
+        to them that skips the account.
+
+  pairing:
+    required: true
+    confidence: "medium"
+    # The LAN/P2P transport demands nothing at the link layer; the per-device DSK
+    # the control channel is encrypted under is the real gate, and it (with the
+    # P2P id) is account-issued.
+    security_mode: "app_layer"
+    bonding: "none"
+    pin:
+      source: "vendor_app"
+      notes: >
+        The gate is the per-device DSK, held by the vendor cloud and handed to
+        whatever logs into the owning account (email + password or an emailed
+        code). Per-device, so no value appears here, and it is never shown on the
+        printer — there is no route to it that skips the account.
+    exclusivity:
+      single_bond: false
+      notes: >
+        Device sharing exists: the owner can invite other accounts, and in
+        LAN/Device-AP mode only associated accounts (including shared ones) may
+        connect. Access is tied to account association rather than to a single
+        stored bond; whether concurrent P2P/control sessions are limited was not
+        established.
+    unpair:
+      supported: true
+      requires_factory_reset: false
+      notes: >
+        An UnbindAccessoryDevice call exists; unbinding (and revoking a share) is
+        the account-level revocation surface. Whether unbinding rotates the DSK or
+        P2P id, invalidating a stored credential, was not established.
+    enter_pairing_mode:
+      required: false
+      notes: >
+        Nothing to do at the printer for control authorization. The work is the
+        one-time account login and DSK/P2P-id fetch in the setup method. A
+        separate Device-AP/LAN mode is enabled in the app for local file transfer.
+    notes: >
+      The control credential is a per-device key (DSK) the vendor cloud discloses
+      after an account login; the printer is then reachable locally by its P2P id
+      over a ThroughTek P2P tunnel that takes a LAN shortcut on the same segment.
+      Store the DSK and P2P id; once cached the cloud is out of the command path,
+      but first-time bootstrap, map/project/AI features and firmware remain
+      cloud-dependent.
+
+# Names the consumer-side handler that drives this device, the way irobot-roomba
+# names `roomba_mqtt`: the control path is MQTT-over-TLS carried on a ThroughTek
+# P2P tunnel with a push state stream, which no generic YAML-driven renderer can
+# express — the session, the P2P transport and the AES/CBC framing are code. A
+# consumer with a handler by this name dispatches to it; one without still reads
+# the document below.
+protocol_handler: "eufymake_p2p_mqtt"
+
+# The discovery/auth/transport wire surface. Bespoke per-spec protocol facts
+# live under protocol_details (the schema's top level is a closed world).
+protocol_details:
+  session_key_exchange:
+    curve: "NIST P-256 (prime256v1 / secp256r1)"
+    endpoints: "/v3/app/oauth/key_exchange (mobile), /v3/pc/oauth/key_exchange (desktop), /openapi/oauth/key/exchange"
+    fields: "client_public_key, server_public_key, public_key, algo_ecdh, auth_token, gtoken; a key_exchange_tbs (to-be-signed) value."
+    derivation: >
+      ECDH over P-256; the derived shared secret keys the encrypted session.
+      The mobile app uses pointycastle ecdh + ecdh_kdf. The exact request/response
+      JSON field names and the TBS/signature construction are not fully recovered.
+    signals: "HTTP 463 => re-run key exchange / re-login; HTTP 401 => token expired, re-login."
+  device_key_dsk:
+    fetch_endpoint: "/v3/app/equipment/get_dsk_keys (also /v1/app/equipment/get_dsk_keys)"
+    scope: "Per device; the store routine accepts a list of keys (UpdateDeviceDsk(vector<string>))."
+    use: >
+      The DSK is the symmetric key for the device control channel. The MQTT
+      payloads are AES/CBC (decrypt-error tell: 'Mqtt Aes Cbc Decrypt Error!').
+      Exact DSK length/encoding, whether it is the raw AES key or a KDF seed, and
+      the IV handling for the AES/CBC payloads are open questions.
+  p2p_transport:
+    stack: "ThroughTek PPPP / CS2 (cs2p2p) — the older 'PPPP' family, not TUTK-AV."
+    symbols: "PPPP_*, cs2p2p_*, LanSearch, ProbeDID, RlyPort (relay port), APILicense, InitString, did:."
+    reachability: >
+      Given a device P2P id plus the APILicense/InitString baked into the app,
+      the SDK establishes a session that uses a LAN shortcut (UDP-broadcast
+      LanSearch, see discovery) when client and printer share a segment, and
+      falls back to P2P/relay through ThroughTek servers otherwise. The APILicense
+      and InitString values seen in the builds are NOT recorded (vendor app
+      internals / a licensed SDK credential).
+    carries: >
+      The control channel (MQTT, AES/CBC payloads) runs over this tunnel for local
+      control; a cloud MQTT (EMQX) path carries the same message format off-LAN.
+      A LAN-direct TLS WebSocket path (RegisterTransferDirect, WebSocketTransferData,
+      TakePhotoLanData, and the desktop's websocket_server.crt/.key) handles file,
+      thumbnail and preview transfer.
+  control_messages:
+    shape: >
+      Commands are JSON carrying an integer `commandType` plus the owner's user
+      id and command-specific fields; replies echo the `commandType` and add a
+      `reply` (and often `value`). Asynchronous pushes use the same space. A
+      substantial slice of the vocabulary is now observed live and documented in
+      protocol_details.local_control_observed and in
+      research-notes/eufymake-e1-p2p-control.md; some command meanings and the
+      byte-level crypto specifics remain open.
+    mqtt_client_id: >
+      Client-id format 'dev_fdm_<40-hex>_...'. The specific client-id value and
+      the broker's internal cluster hostname seen in the build are deliberately
+      NOT recorded (a per-client id and an internal/CI name, neither a reusable
+      product fact).
+
+  # Observed live on an owner's own E1 (model V8260, firmware 4.0.x) driven from
+  # Anker Make Studio 5.2.1, read from the app's already-decrypted plaintext. This
+  # is the local control surface the static findings above left open. Full write-up
+  # (and clean-room scope): research-notes/eufymake-e1-p2p-control.md.
+  local_control_observed:
+    basis: >
+      Live observation of one owner's own printer; derived facts only. No
+      serials, keys, tokens, user id, LAN addresses or design content recorded.
+    p2p_channels:
+      command: "ch0 — commands and their replies"
+      status: "ch2 — asynchronous status / notify pushes"
+      file: "ch4 — bulk file transfer (scan results, print job)"
+    command_channel_framing: >
+      ASCII magic 'XZYH' (confirmed in the plaintext), then a message id, a
+      numeric type, a body length, then a JSON body. A session opens with a
+      handshake / handshake_result exchange before any command.
+    file_channel_framing: >
+      A short fixed header (a 2-byte magic, a 1-byte type distinguishing
+      file-info/data from ack, a reserved byte, a little-endian uint32 length),
+      then a file-info JSON record (name, size, md5, mode), then the payload in
+      1 MiB data blocks, each acknowledged.
+    transport_crypto: >
+      Per-session ECDH P-256 then AES-CBC per message, applied at the P2P layer
+      (consistent with the AES/CBC tell in the static findings). Exact IV
+      handling is still an open question.
+    push_mirroring: >
+      Most async status pushes arrive over BOTH the P2P status channel and the
+      cloud MQTT path in the same JSON shape, so a local-only client sees the
+      full status stream without the cloud.
+    status_model:
+      push: "commandType 1000, shaped {state, step, ext}"
+      states:
+        "0": "idle"
+        "2": "printing a user job (step = queued -> transferring -> printing)"
+        "4": "printing a built-in / test print"
+        "5": "maintenance (step selects the maintenance type)"
+        "7": "moving (jog / home)"
+        "8": "pre-print check"
+        "10": "error (e.g. a cartridge removed)"
+    command_types:
+      status_query:
+        "1027,1002,1131,1154,1159": "startup status / feature-flag queries"
+        "1100": "ink/consumable report (per-cartridge sn, leftInk, manufactureTime, expired; ignoreExpired)"
+        "1130": "clean strategy / ICC info"
+        "1156": "network info (IP / MAC)"
+        "1118": "plate type query/push"
+        "1152": "white-ink box type"
+        "1153": "attachment detected (attType, version, sn)"
+        "1133": "light state {light, light_level}"
+        "1184": "maintenance-history query by epoch-ms date range"
+        "1068": "print-history record incl. project_ext.print_setting_params"
+      print_flow:
+        "1105": "bed camera snapshot / substrate scan before a print (-> state 8)"
+        "15000": "P2P file transfer. mode:1 = autofill/scan tar; mode:0 = print-job upload (starts the print)"
+        "1202": "ICC / firmware pre-print check"
+        "1187": "white-ink flush check (need_flash, white_consume, white_seconds)"
+        "1209": "expired-ink waiver. value:1 sets ignoreExpired; value:0 at print start is a status query (expireInk flags + remind)"
+        "1104": "pre-print checks — check_type [1,0,0] device, [0,1,0] plate"
+        "1164": "pre-print step (inferred)"
+        "1181": "reminder-dialog answer {action, no_remind_days} (inferred)"
+        "1001": "print-progress push (progress in 1/100 %, time = seconds remaining)"
+        "1057": "sent by the client at end of print, after the completion event"
+      maintenance_motion:
+        "1102": "regular clean {value:1, area:[...]}; area = per-channel mask in colorSort order C,M,Y,K,W,G"
+        "1116": "~9-minute clean {value:1, area:[...]}"
+        "1201": "enhanced clean (~3 min) {value:1, count:2}"
+        "1207": "45-minute deep clean {value:1}"
+        "1188": "white-ink recovery {value:1}"
+        "1142": "jog an axis {value:{x|y|z: +/-N}} (accepted but no-ops at a travel limit; units unconfirmed)"
+        "1143": "home axes (inferred) {value:0}"
+        "1064": "built-in / test print {mode:4, value:0} start, value:1 stop; completion push carries image_url"
+      faults:
+        "1085": "error event push (err_buf[].err_code). 0xFD011000{05..0A} = cartridge slot C..G removed; 0xFD01030012 = print complete"
+    print_job_format: >
+      For the normal flatbed photo path, the job uploaded over the file channel
+      (15000 mode:0) is a TAR containing a camera alignment JPEG (for
+      registration) and an 8-bit RGBA PNG raster at the canvas size (~720 dpi).
+      The printer performs the RIP / colour separation itself for this path — the
+      slicer sends an ordinary RGBA image, NOT pre-separated C/M/Y/K + White +
+      Gloss drop data. Print parameters travel in the 1068 record's
+      print_setting_params: printModel 200 = normal / 124 = relief texture,
+      craft_mode 0 = normal / 6 = relief texture, printQuality 1 = standard /
+      2 = high, white_offset = white-ink choke in mm. The desktop slicer still
+      contains its own PRN/raster engine, so a separate pre-separated-raster path
+      (offline, or for a texture/2.5D mode) very likely exists; no P2P capture so
+      far has carried PRN. Design content is NOT reproduced here.
+    consumable_wear_life_is_cloud: >
+      Scraper and other wear-part life (part_key, remaining_status,
+      remaining_days, max_work_life, support_reset, maintenance) is served by the
+      cloud over HTTPS, not by the device on the P2P/MQTT channel. A fully local
+      client does not see wear-part state and would need the cloud (or a separate
+      device probe) for it.
+
+http_endpoints:
+  - method: "POST"
+    path: "/v3/app/oauth/key_exchange"
+    name: "ECDH session key exchange"
+    status: "unverified"
+    description: >
+      Establishes the encrypted API session (NIST P-256). Desktop uses
+      /v3/pc/oauth/key_exchange; an /openapi/oauth/key/exchange form also exists.
+      See protocol_details.session_key_exchange.
+  - method: "POST"
+    path: "/v3/app/query_fdm_list"
+    name: "List account printers"
+    status: "unverified"
+    description: >
+      Enumerates the printers bound to the logged-in account ('FDM' = the printer
+      family) and carries each one's P2P id. Siblings: query_maker_part,
+      query_makerpart_list, get_accessories_list.
+  - method: "POST"
+    path: "/v3/app/equipment/get_dsk_keys"
+    name: "Fetch per-device key (DSK)"
+    status: "unverified"
+    description: >
+      Returns each printer's per-device secret key (DSK) for the logged-in
+      account. The DSK is the credential to store and the key the control channel
+      is encrypted under. See protocol_details.device_key_dsk.
+  - method: "GET"
+    path: "/v3/passport/profile"
+    name: "Account profile"
+    status: "unverified"
+    description: "Passport account profile. Logout: /v3/passport/logout; password reset: /v3/passport/forget_password."
+
+# MQTT is the control channel: locally carried over the ThroughTek P2P tunnel
+# (see protocol_details.p2p_transport), off-LAN through the vendor's cloud MQTT
+# (EMQX) broker, with AES/CBC payloads keyed by the per-device DSK.
+mqtt:
+  transport_security: "tls"
+
+cloud:
+  required: true
+  vendor_service: "Anker / eufyMake passport + app cloud"
+  data_leaves_device:
+    - "account identity (email)"
+    - "print/project history and uploaded project files"
+    - "device-captured images (when cloud features are enabled)"
+  failure_mode: >
+    First-time control of a printer the client has not seen before is impossible
+    without the cloud: its identity, per-device key (DSK) and P2P id are disclosed
+    only after an account login, and there is no documented local bootstrap. A
+    client that has already cached a DSK + P2P id can keep driving the printer
+    locally over the P2P LAN tunnel, but account login, device enumeration,
+    off-LAN control, map/project/AI ("Make It Real") features and firmware updates
+    stay cloud-dependent.
+  auth:
+    type: "oauth2"
+    endpoint: "/v3/app/oauth/key_exchange"
+    verification: "reported"
+    notes: >
+      Anker/eufy passport account (email + password or emailed verification code)
+      plus an ECDH-P256 key exchange that secures the session; auth_token/gtoken
+      carry identity thereafter.
+  egress:
+    - host: "passport.ankermake.com"
+      roles: ["account"]
+      contacted_by: "app"
+      when_blocked:
+        impact: "breaks"
+        effect: "No account login, so no DSK / P2P id can be fetched for a printer not already provisioned."
+      verification: "reported"
+      basis: "Account/passport identity host string in both shipped apps."
+      notes: "Sign-in, profile, password reset, trusted-device verification. Also mulpass.ankermake.com."
+    - host: "make-app.ankermake.com"
+      roles: ["api", "provisioning"]
+      region: "us"
+      contacted_by: "app"
+      when_blocked:
+        impact: "breaks"
+        effect: "Carries key_exchange, query_fdm_list and get_dsk_keys; blocking it stops first-time provisioning."
+      verification: "reported"
+      basis: "Main app API host carrying key_exchange, query_fdm_list, get_dsk_keys (US)."
+      notes: "EU sibling: make-app-eu.ankermake.com. AIoT: aiot-api-eu.ankermake.com."
+    - host: "make-app-eu.ankermake.com"
+      roles: ["api", "provisioning"]
+      region: "eu"
+      contacted_by: "app"
+      when_blocked:
+        impact: "breaks"
+        effect: "EU regional equivalent of make-app; same provisioning role for EU accounts."
+      verification: "reported"
+      basis: "EU regional API host string in both shipped apps."
+  endpoints:
+    - path: "/v3/app/equipment/get_dsk_keys"
+      method: "POST"
+      name: "Fetch per-device key (DSK)"
+      returns: "Per-device DSK(s) for the logged-in account."
+      verification: "reported"
+    - path: "/v3/app/query_fdm_list"
+      method: "POST"
+      name: "List account printers"
+      returns: "The account's bound printers and their P2P ids."
+      verification: "reported"
+  notes: >
+    Recorded to state the dependency honestly, not as a surface to build on. The
+    login + DSK/P2P-id fetch is the one cloud step a local client cannot avoid for
+    a printer it has not seen before.
+
+local_access:
+  status: "native"
+  summary: >
+    Once a client holds a printer's DSK and P2P id (both cloud-issued once),
+    control runs locally over the ThroughTek P2P LAN tunnel with no cloud in the
+    command path. Marked identify_only at the device level because the full
+    control command set is not yet reproduced.
+  covers:
+    - "LAN discovery/reachability shape (cloud enumeration + P2P LanSearch)."
+    - "The account-login + ECDH + DSK/P2P-id provisioning flow, so a client can obtain and store the credentials."
+    - "The transport shape (MQTT AES/CBC over a ThroughTek P2P tunnel; LAN-direct WebSocket for file transfer)."
+  not_covered:
+    - "A route to the DSK / P2P id that does not involve an account login."
+    - "The ThroughTek probe/reply byte formats and the confirmed LAN-search port."
+    - "Whether a cached DSK + P2P id keep working after the vendor cloud is shut down."
+    - "A pre-separated-raster (PRN) path, if one exists over P2P; observed jobs upload an RGBA image the printer rasterises itself."
+
+helpful_urls:
+  - title: "eufyMake E1 — product page"
+    url: "https://www.eufymake.com"
+    description: "Vendor product site for the eufyMake E1 UV printer line."
+  - title: "eufyMake support"
+    url: "https://support.eufymake.com"
+    kind: "vendor_support"
+    description: >
+      Vendor support portal (eufyMake). AnkerMake: support.ankermake.com.
+
+evidence:
+  documentation_review: >
+    Two bases. (1) Static inspection of the eufyMake Android app (Flutter AOT
+    image and resources) and the Anker Make Studio macOS slicer (libAnkerNet) —
+    endpoints, the ECDH-P256 handshake, the dsk_key field and UpdateDeviceDsk
+    store routine, the AES/CBC MQTT tell, and the ThroughTek PPPP (cs2p2p)
+    LanSearch / P2P symbols; all string- and symbol-level, no device driven.
+    (2) Live observation of an owner's own E1 (model V8260, firmware 4.0.x)
+    driven from Anker Make Studio 5.2.1, reading the app's already-decrypted
+    plaintext — this established the local command vocabulary, the command/file
+    channel framing, the status model, the print-job container and the
+    maintenance/motion commands (protocol_details.local_control_observed), with
+    no serials, keys, tokens, user id, LAN addresses or design content recorded.
+    The capture host was logged in to the cloud, so the cloud-free bootstrap was
+    not re-established by observation.
+  open_questions:
+    - "The confirmed ThroughTek LAN-search UDP port (32108 is the CS2/PPPP stack default, assumed here) and the probe/reply byte formats."
+    - "DSK exact length/encoding and whether it is the raw AES key or a KDF seed."
+    - "The key_exchange request/response field names and the TBS/signature layout."
+    - "IV derivation for the AES/CBC payloads (P2P and MQTT)."
+    - "Whether any P2P path streams pre-separated PRN (texture/2.5D or offline), or the device always rasterises from the uploaded RGBA; and the alpha-channel meaning in that RGBA."
+    - "A few observed-but-unconfirmed command meanings (1143 home, 1164, the 1181 fields, 1209 value:2) and the 1142 jog units."
+    - "Whether a cached DSK + P2P id drive the printer with the cloud fully blocked (the capture host was logged in)."
+    - "Whether unbind/reset rotates the DSK or P2P id, and whether a cached pair survives the cloud being shut down."
+
+remaining_unknowns:
+  - >
+    Kept at identify_only at the device level: a large slice of the control
+    command set is now observed live (protocol_details.local_control_observed),
+    but it is not yet driven end-to-end by an independent local client, and the
+    cloud-free bootstrap is unproven.
+  - >
+    Whether any P2P path streams pre-separated raster (PRN) for texture/2.5D or
+    offline prints; observed jobs upload an RGBA image the printer rasterises.
+  - >
+    The device-side Wi-Fi/factory-reset procedures and their effect on the DSK
+    and P2P id.
+  - >
+    The discovery/cloud-login/DSK facts are `reported` from static app
+    inspection. The local control-plane facts are observed live on one owner's
+    own unit (derived facts only) but not independently reproduced against a
+    second unit or a clean-room client.
