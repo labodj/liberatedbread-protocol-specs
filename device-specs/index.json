@@ -5876,6 +5876,53 @@
     "schema_version": "2020-12"
   },
   {
+    "name": "eufyMake E1 / AnkerMake M5 / M5C (cloud-auth, LAN/P2P control)",
+    "path": "device-specs/devices/eufymake-e1.yaml",
+    "protocol": "wifi",
+    "category": "printer",
+    "manufacturer": "Anker (eufyMake / AnkerMake)",
+    "manufacturer_status": "active",
+    "aliases": [
+      "eufyMake E1",
+      "AnkerMake M5",
+      "AnkerMake M5C"
+    ],
+    "companion_apps": [
+      {
+        "name": "eufyMake",
+        "package": "com.oceanwing.FDMPrint",
+        "role": "primary",
+        "platform": "android",
+        "url": "https://play.google.com/store/apps/details?id=com.oceanwing.FDMPrint",
+        "notes": "Flutter app. Carries passport login, ECDH key_exchange, query_fdm_list, get_dsk_keys and the P2P client."
+      },
+      {
+        "name": "Anker Make Studio (eufyStudio)",
+        "role": "alternative",
+        "platform": "cross_platform",
+        "url": "https://www.eufymake.com",
+        "notes": "Desktop CEF/C++ slicer; same cloud endpoints, a dsk_key field, an offline-login cache and the ThroughTek P2P/LAN-search SDK."
+      }
+    ],
+    "protocol_handler": "eufymake_p2p_mqtt",
+    "openness": "hostile",
+    "testing_status": "untested",
+    "helpful_urls": [
+      {
+        "title": "eufyMake E1 — product page",
+        "url": "https://www.eufymake.com",
+        "description": "Vendor product site for the eufyMake E1 UV printer line."
+      },
+      {
+        "title": "eufyMake support",
+        "url": "https://support.eufymake.com",
+        "kind": "vendor_support",
+        "description": "Vendor support portal (eufyMake). AnkerMake: support.ankermake.com.\n"
+      }
+    ],
+    "schema_version": "2020-12"
+  },
+  {
     "name": "Eurotronic Comet Blue Bluetooth Radiator Thermostat (and Sygonix / Xavax / Silvercrest rebadges)",
     "path": "device-specs/devices/eurotronic-comet-blue.yaml",
     "protocol": "ble",
