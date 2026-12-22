@@ -2,13 +2,21 @@
 # Copyright 2026 Pigs Can Fly Labs LLC
 # SPDX-License-Identifier: Apache-2.0
 #
-# Sources (all public; clean-room — derived facts only, from STATIC inspection
-# of two shipped vendor builds; no device, account or live session was used):
+# Sources (all public; clean-room — derived facts only):
+#   STATIC inspection of two shipped vendor builds (the discovery / cloud-login /
+#   DSK / transport-shape facts):
 #   - eufyMake Android app (com.oceanwing.FDMPrint, v4.3.0_9407), Flutter.
 #   - Anker Make Studio / "eufyStudio" macOS slicer (com.anker.pceufyMake 5.2.1),
 #     whose libAnkerNet carries the matching endpoints, the dsk_key symbols and
 #     the ThroughTek PPPP (cs2p2p) LAN-search / P2P symbols.
-# Full derivation and open questions: research-notes/eufymake-e1-cloud-login.md
+#   LIVE OBSERVATION of an owner's own printer (the local control-plane facts:
+#   command vocabulary, framing, status model, print-job container, maintenance),
+#   read from the app's already-decrypted plaintext while the owner drove their
+#   own unit; no serials, keys, tokens, user id, LAN addresses or design content
+#   are reproduced.
+# Full derivation and open questions:
+#   research-notes/eufymake-e1-cloud-login.md (cloud login + DSK provisioning)
+#   research-notes/eufymake-e1-p2p-control.md (observed local control plane)
 
 device:
   name: "eufyMake E1 / AnkerMake M5 / M5C (cloud-auth, LAN/P2P control)"
@@ -320,15 +328,111 @@ protocol_details:
       thumbnail and preview transfer.
   control_messages:
     shape: >
-      Commands are JSON carrying an integer `commandType` (e.g. 1100, 1186 seen in
-      status/test payloads) plus step/progress fields. The full commandType
-      vocabulary and payload formats were not reproduced and are an open question;
-      this spec documents the mechanism, not the command set.
+      Commands are JSON carrying an integer `commandType` plus the owner's user
+      id and command-specific fields; replies echo the `commandType` and add a
+      `reply` (and often `value`). Asynchronous pushes use the same space. A
+      substantial slice of the vocabulary is now observed live and documented in
+      protocol_details.local_control_observed and in
+      research-notes/eufymake-e1-p2p-control.md; some command meanings and the
+      byte-level crypto specifics remain open.
     mqtt_client_id: >
       Client-id format 'dev_fdm_<40-hex>_...'. The specific client-id value and
       the broker's internal cluster hostname seen in the build are deliberately
       NOT recorded (a per-client id and an internal/CI name, neither a reusable
       product fact).
+
+  # Observed live on an owner's own E1 (model V8260, firmware 4.0.x) driven from
+  # Anker Make Studio 5.2.1, read from the app's already-decrypted plaintext. This
+  # is the local control surface the static findings above left open. Full write-up
+  # (and clean-room scope): research-notes/eufymake-e1-p2p-control.md.
+  local_control_observed:
+    basis: >
+      Live observation of one owner's own printer; derived facts only. No
+      serials, keys, tokens, user id, LAN addresses or design content recorded.
+    p2p_channels:
+      command: "ch0 — commands and their replies"
+      status: "ch2 — asynchronous status / notify pushes"
+      file: "ch4 — bulk file transfer (scan results, print job)"
+    command_channel_framing: >
+      ASCII magic 'XZYH' (confirmed in the plaintext), then a message id, a
+      numeric type, a body length, then a JSON body. A session opens with a
+      handshake / handshake_result exchange before any command.
+    file_channel_framing: >
+      A short fixed header (a 2-byte magic, a 1-byte type distinguishing
+      file-info/data from ack, a reserved byte, a little-endian uint32 length),
+      then a file-info JSON record (name, size, md5, mode), then the payload in
+      1 MiB data blocks, each acknowledged.
+    transport_crypto: >
+      Per-session ECDH P-256 then AES-CBC per message, applied at the P2P layer
+      (consistent with the AES/CBC tell in the static findings). Exact IV
+      handling is still an open question.
+    push_mirroring: >
+      Most async status pushes arrive over BOTH the P2P status channel and the
+      cloud MQTT path in the same JSON shape, so a local-only client sees the
+      full status stream without the cloud.
+    status_model:
+      push: "commandType 1000, shaped {state, step, ext}"
+      states:
+        "0": "idle"
+        "2": "printing a user job (step = queued -> transferring -> printing)"
+        "4": "printing a built-in / test print"
+        "5": "maintenance (step selects the maintenance type)"
+        "7": "moving (jog / home)"
+        "8": "pre-print check"
+        "10": "error (e.g. a cartridge removed)"
+    command_types:
+      status_query:
+        "1027,1002,1131,1154,1159": "startup status / feature-flag queries"
+        "1100": "ink/consumable report (per-cartridge sn, leftInk, manufactureTime, expired; ignoreExpired)"
+        "1130": "clean strategy / ICC info"
+        "1156": "network info (IP / MAC)"
+        "1118": "plate type query/push"
+        "1152": "white-ink box type"
+        "1153": "attachment detected (attType, version, sn)"
+        "1133": "light state {light, light_level}"
+        "1184": "maintenance-history query by epoch-ms date range"
+        "1068": "print-history record incl. project_ext.print_setting_params"
+      print_flow:
+        "1105": "bed camera snapshot / substrate scan before a print (-> state 8)"
+        "15000": "P2P file transfer. mode:1 = autofill/scan tar; mode:0 = print-job upload (starts the print)"
+        "1202": "ICC / firmware pre-print check"
+        "1187": "white-ink flush check (need_flash, white_consume, white_seconds)"
+        "1209": "expired-ink waiver. value:1 sets ignoreExpired; value:0 at print start is a status query (expireInk flags + remind)"
+        "1104": "pre-print checks — check_type [1,0,0] device, [0,1,0] plate"
+        "1164": "pre-print step (inferred)"
+        "1181": "reminder-dialog answer {action, no_remind_days} (inferred)"
+        "1001": "print-progress push (progress in 1/100 %, time = seconds remaining)"
+        "1057": "sent by the client at end of print, after the completion event"
+      maintenance_motion:
+        "1102": "regular clean {value:1, area:[...]}; area = per-channel mask in colorSort order C,M,Y,K,W,G"
+        "1116": "~9-minute clean {value:1, area:[...]}"
+        "1201": "enhanced clean (~3 min) {value:1, count:2}"
+        "1207": "45-minute deep clean {value:1}"
+        "1188": "white-ink recovery {value:1}"
+        "1142": "jog an axis {value:{x|y|z: +/-N}} (accepted but no-ops at a travel limit; units unconfirmed)"
+        "1143": "home axes (inferred) {value:0}"
+        "1064": "built-in / test print {mode:4, value:0} start, value:1 stop; completion push carries image_url"
+      faults:
+        "1085": "error event push (err_buf[].err_code). 0xFD011000{05..0A} = cartridge slot C..G removed; 0xFD01030012 = print complete"
+    print_job_format: >
+      For the normal flatbed photo path, the job uploaded over the file channel
+      (15000 mode:0) is a TAR containing a camera alignment JPEG (for
+      registration) and an 8-bit RGBA PNG raster at the canvas size (~720 dpi).
+      The printer performs the RIP / colour separation itself for this path — the
+      slicer sends an ordinary RGBA image, NOT pre-separated C/M/Y/K + White +
+      Gloss drop data. Print parameters travel in the 1068 record's
+      print_setting_params: printModel 200 = normal / 124 = relief texture,
+      craft_mode 0 = normal / 6 = relief texture, printQuality 1 = standard /
+      2 = high, white_offset = white-ink choke in mm. The desktop slicer still
+      contains its own PRN/raster engine, so a separate pre-separated-raster path
+      (offline, or for a texture/2.5D mode) very likely exists; no P2P capture so
+      far has carried PRN. Design content is NOT reproduced here.
+    consumable_wear_life_is_cloud: >
+      Scraper and other wear-part life (part_key, remaining_status,
+      remaining_days, max_work_life, support_reset, maintenance) is served by the
+      cloud over HTTPS, not by the device on the P2P/MQTT channel. A fully local
+      client does not see wear-part state and would need the cloud (or a separate
+      device probe) for it.
 
 http_endpoints:
   - method: "POST"
@@ -448,9 +552,9 @@ local_access:
     - "The transport shape (MQTT AES/CBC over a ThroughTek P2P tunnel; LAN-direct WebSocket for file transfer)."
   not_covered:
     - "A route to the DSK / P2P id that does not involve an account login."
-    - "The full print-control command set (commandType vocabulary and payload formats)."
     - "The ThroughTek probe/reply byte formats and the confirmed LAN-search port."
     - "Whether a cached DSK + P2P id keep working after the vendor cloud is shut down."
+    - "A pre-separated-raster (PRN) path, if one exists over P2P; observed jobs upload an RGBA image the printer rasterises itself."
 
 helpful_urls:
   - title: "eufyMake E1 — product page"
@@ -464,27 +568,43 @@ helpful_urls:
 
 evidence:
   documentation_review: >
-    Derived from static inspection of the eufyMake Android app (Flutter AOT image
-    and resources) and the Anker Make Studio macOS slicer (libAnkerNet). Endpoints,
-    the ECDH-P256 handshake, the dsk_key field and UpdateDeviceDsk store routine,
-    the AES/CBC MQTT tell, and the ThroughTek PPPP (cs2p2p) LanSearch / P2P symbols
-    are all string- and symbol-level findings; no traffic was captured and no
-    device was discovered or driven.
+    Two bases. (1) Static inspection of the eufyMake Android app (Flutter AOT
+    image and resources) and the Anker Make Studio macOS slicer (libAnkerNet) —
+    endpoints, the ECDH-P256 handshake, the dsk_key field and UpdateDeviceDsk
+    store routine, the AES/CBC MQTT tell, and the ThroughTek PPPP (cs2p2p)
+    LanSearch / P2P symbols; all string- and symbol-level, no device driven.
+    (2) Live observation of an owner's own E1 (model V8260, firmware 4.0.x)
+    driven from Anker Make Studio 5.2.1, reading the app's already-decrypted
+    plaintext — this established the local command vocabulary, the command/file
+    channel framing, the status model, the print-job container and the
+    maintenance/motion commands (protocol_details.local_control_observed), with
+    no serials, keys, tokens, user id, LAN addresses or design content recorded.
+    The capture host was logged in to the cloud, so the cloud-free bootstrap was
+    not re-established by observation.
   open_questions:
     - "The confirmed ThroughTek LAN-search UDP port (32108 is the CS2/PPPP stack default, assumed here) and the probe/reply byte formats."
     - "DSK exact length/encoding and whether it is the raw AES key or a KDF seed."
     - "The key_exchange request/response field names and the TBS/signature layout."
-    - "IV derivation for the MQTT AES/CBC payloads."
-    - "The full commandType vocabulary and control payload formats."
+    - "IV derivation for the AES/CBC payloads (P2P and MQTT)."
+    - "Whether any P2P path streams pre-separated PRN (texture/2.5D or offline), or the device always rasterises from the uploaded RGBA; and the alpha-channel meaning in that RGBA."
+    - "A few observed-but-unconfirmed command meanings (1143 home, 1164, the 1181 fields, 1209 value:2) and the 1142 jog units."
+    - "Whether a cached DSK + P2P id drive the printer with the cloud fully blocked (the capture host was logged in)."
     - "Whether unbind/reset rotates the DSK or P2P id, and whether a cached pair survives the cloud being shut down."
 
 remaining_unknowns:
   - >
-    identify_only: the full print-control command set (the commandType
-    vocabulary and MQTT payload formats) is not documented here.
+    Kept at identify_only at the device level: a large slice of the control
+    command set is now observed live (protocol_details.local_control_observed),
+    but it is not yet driven end-to-end by an independent local client, and the
+    cloud-free bootstrap is unproven.
+  - >
+    Whether any P2P path streams pre-separated raster (PRN) for texture/2.5D or
+    offline prints; observed jobs upload an RGBA image the printer rasterises.
   - >
     The device-side Wi-Fi/factory-reset procedures and their effect on the DSK
     and P2P id.
   - >
-    All findings are `reported` from static app inspection of the shipped
-    eufyMake and Anker Make Studio builds, not `confirmed` against hardware.
+    The discovery/cloud-login/DSK facts are `reported` from static app
+    inspection. The local control-plane facts are observed live on one owner's
+    own unit (derived facts only) but not independently reproduced against a
+    second unit or a clean-room client.
