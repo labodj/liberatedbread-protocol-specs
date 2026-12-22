@@ -458,3 +458,16 @@ def test_vector_provenance_and_deferred_surface(vectors: dict, spec: dict):
         "Identity-message",
     ):
         assert required in deferred
+
+
+def test_firmware_stays_undeclared_and_the_a3122_run_is_not_generalised(spec: dict):
+    unknowns = [u for u in spec["remaining_unknowns"] if u.startswith("Firmware:")]
+    assert len(unknowns) == 1
+    assert "A3122" in unknowns[0] and "not generalised" in unknowns[0]
+    names = " ".join(spec.get("commands", {})).lower()
+    assert "firmware" not in names and "uarp" not in names
+    doc = (Path(__file__).resolve().parents[1] / "docs/devices/apple-airpods-pro-3-aap.md").read_text()
+    assert "- firmware metadata/update/recovery" in doc
+    # The observed run began with a temporary A3064 hold offer to the primary.
+    relay = doc[doc.index("## Observed A3122 firmware relay"):]
+    assert relay.index("A3064 earbud image") < relay.index("offer the A3122")
